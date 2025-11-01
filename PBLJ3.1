@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Login</title>
+</head>
+<body>
+    <h2>Login Page</h2>
+    <form action="LoginServlet" method="post">
+        <label for="username">Username:</label>
+        <input type="text" id="username" name="username" required><br><br>
+        
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" required><br><br>
+        
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+@WebServlet("/LoginServlet")
+public class LoginServlet extends HttpServlet {
+    private static final String VALID_USER = "admin";
+    private static final String VALID_PASS = "12345";
+
+    // Handle POST request from the form
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+
+        // 1. Retrieve parameters
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        // Set content type for the response
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        out.println("<html><head><title>Login Result</title></head><body>");
+
+        // 2. Validate credentials (hardcoded check)
+        if (VALID_USER.equals(username) && VALID_PASS.equals(password)) {
+            // Success: Display personalized welcome message
+            out.println("<h2>&#128075; Welcome, " + username.toUpperCase() + "!</h2>");
+            out.println("<p>You have successfully logged in.</p>");
+        } else {
+            // Failure: Display error message
+            out.println("<h2 style='color:red;'>&#10060; Login Failed</h2>");
+            out.println("<p>Invalid username or password. Please try again.</p>");
+        }
+        
+        out.println("</body></html>");
+    }
+}
+
+
+CREATE TABLE employee (
+    EmpID INT PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Salary DECIMAL(10, 2)
+);
+INSERT INTO employee (EmpID, Name, Salary) VALUES (101, 'John Smith', 60000.00);
+INSERT INTO employee (EmpID, Name, Salary) VALUES (102, 'Jane Doe', 75000.00);
+-- ... more records
+
+
+import java.sql.*;
+// ... Servlet imports
+
+@WebServlet("/EmployeeServlet")
+public class EmployeeServlet extends HttpServlet {
+    // JDBC Connection details
+    private static final String JDBC_URL = "jdbc:mysql://localhost:3306/testdb";
+    private static final String JDBC_USER = "root";
+    private static final String JDBC_PASS = "password";
+
+    // Method to handle both GET (display all) and POST (search)
+    protected void service(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        out.println("<html><head><title>Employee Records</title></head><body>");
+        out.println("<h2>Employee Data Portal</h2>");
+        
+        // --- Search Form ---
+        out.println("<h3>Search Employee by ID</h3>");
+        out.println("<form action='EmployeeServlet' method='post'>");
+        out.println("ID: <input type='text' name='empId'><input type='submit' value='Search'>");
+        out.println("</form><hr>");
+
+        // Determine which data to display
+        String searchId = request.getParameter("empId");
+        
+        if (searchId != null && !searchId.trim().isEmpty()) {
+            // --- Search by ID Logic (POST) ---
+            displayEmployeeById(out, searchId);
+        } else {
+            // --- Display All Logic (GET) ---
+            displayAllEmployees(out);
+        }
+        
+        out.println("</body></html>");
+    }
+
+    private void displayAllEmployees(PrintWriter out) {
+        String sql = "SELECT * FROM employee";
+        out.println("<h3>All Employee Records</h3>");
+        fetchAndDisplay(out, sql, null);
+    }
+    
+    private void displayEmployeeById(PrintWriter out, String empId) {
+        String sql = "SELECT * FROM employee WHERE EmpID = ?";
+        out.println("<h3>Search Result for ID: " + empId + "</h3>");
+        fetchAndDisplay(out, sql, empId);
+    }
+    
+    // Core JDBC logic
+    private void fetchAndDisplay(PrintWriter out, String sql, String param) {
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASS);
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            // Set parameter for search query
+            if (param != null) {
+                stmt.setInt(1, Integer.parseInt(param));
+            }
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                out.println("<table border='1'><tr><th>ID</th><th>Name</th><th>Salary</th></tr>");
+                if (!rs.isBeforeFirst()) { // Check if ResultSet is empty
+                    out.println("<tr><td colspan='3'>No employees found.</td></tr>");
+                }
+                while (rs.next()) {
+                    out.println("<tr>");
+                    out.println("<td>" + rs.getInt("EmpID") + "</td>");
+                    out.println("<td>" + rs.getString("Name") + "</td>");
+                    out.println("<td>" + rs.getDouble("Salary") + "</td>");
+                    out.println("</tr>");
+                }
+                out.println("</table>");
+            }
+        } catch (Exception e) {
+            out.println("<p style='color:red;'>Database Error: " + e.getMessage() + "</p>");
+        }
+    }
+}
+
+
+CREATE TABLE Attendance (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    student_id INT NOT NULL,
+    attendance_date DATE NOT NULL,
+    status VARCHAR(10) NOT NULL -- 'Present' or 'Absent'
+);
+
+
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Attendance Portal</title>
+</head>
+<body>
+    <h2>Student Attendance Submission</h2>
+    
+    <form action="AttendanceServlet" method="post">
+        <label for="studentId">Student ID:</label>
+        <input type="text" id="studentId" name="studentId" required><br><br>
+        
+        <label for="date">Date:</label>
+        <input type="date" id="date" name="date" required><br><br>
+        
+        <label for="status">Attendance Status:</label>
+        <select id="status" name="status" required>
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+        </select><br><br>
+        
+        <input type="submit" value="Submit Attendance">
+    </form>
+    
+    <% 
+        String message = (String) request.getAttribute("message");
+        if (message != null) {
+            out.println("<p style='color:green; font-weight:bold;'>" + message + "</p>");
+        }
+    %>
+</body>
+</html>
+
+
+
+import java.sql.Date;
+import javax.servlet.RequestDispatcher;
+// ... other Servlet and SQL imports
+
+@WebServlet("/AttendanceServlet")
+public class AttendanceServlet extends HttpServlet {
+    // JDBC Connection details (same as Part b)
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+
+        String studentIdStr = request.getParameter("studentId");
+        String dateStr = request.getParameter("date");
+        String status = request.getParameter("status");
+        
+        String message = "";
+
+        try {
+            int studentId = Integer.parseInt(studentIdStr);
+            Date attendanceDate = Date.valueOf(dateStr);
+
+            // 1. Prepare and execute the JDBC insertion
+            String sql = "INSERT INTO Attendance (student_id, attendance_date, status) VALUES (?, ?, ?)";
+            
+            try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASS);
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                
+                stmt.setInt(1, studentId);
+                stmt.setDate(2, attendanceDate);
+                stmt.setString(3, status);
+                
+                int rowsAffected = stmt.executeUpdate();
+                
+                if (rowsAffected > 0) {
+                    message = "Attendance submitted successfully for Student ID: " + studentId;
+                } else {
+                    message = "Attendance submission failed.";
+                }
+                
+            } catch (SQLException e) {
+                e.printStackTrace();
+                message = "Database Error: Could not save attendance. " + e.getMessage();
+            }
+
+        } catch (NumberFormatException e) {
+            message = "Invalid Student ID format.";
+        } catch (IllegalArgumentException e) {
+             message = "Invalid date format.";
+        }
+        
+        // 2. Set the result message as a request attribute
+        request.setAttribute("message", message);
+        
+        // 3. Forward back to the JSP page to display the result (View)
+        RequestDispatcher dispatcher = request.getRequestDispatcher("/attendance.jsp");
+        dispatcher.forward(request, response);
+    }
+}
+
+
